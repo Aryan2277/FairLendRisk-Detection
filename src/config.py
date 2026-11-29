@@ -23,9 +23,15 @@ DROP_COLUMNS = {
     "dtir1": "leakage: missing far more often for defaulted loans (68% vs 16%)",
 }
 
-# Rows removed because they are data-recording artifacts.
+# Row filters applied in prepare.py.
 #   age missing -> 200 rows, all defaulted
 #   income == 0 -> 1,260 rows, 99.4% defaulted
+# Zero income is treated as a VALID applicant condition, so those rows are KEPT.
+# Missing age is still removed (flip DROP_MISSING_AGE to compare results).
+# NOTE: a model trained without the missing-age rows never saw such applicants,
+# so the API must handle them itself (e.g. reject or send to manual review).
+DROP_ZERO_INCOME = False
+DROP_MISSING_AGE = True
 
 # Sensitive attributes: kept in the data for the fairness audit later.
 SENSITIVE_COLS = ["Gender", "age"]
@@ -39,3 +45,12 @@ MODEL_EXCLUDE = ["Gender"]
 MLFLOW_DB = ROOT / "mlflow.db"          # MLflow stores run info in this small database file
 EXPERIMENT_NAME = "fairlend-baseline"
 METRICS_JSON = ROOT / "reports" / "metrics.json"
+
+# Trained model handed to the API / registry / fairness work (tracked by DVC, not Git).
+MODEL_PATH = ROOT / "models" / "model.joblib"      # full pipeline: preprocessing + model
+MODEL_META = ROOT / "models" / "model_meta.json"   # input columns, model name, metrics
+MODEL_SELECTION_METRIC = "cv_roc_auc_mean"         # best model chosen on CV, never on the test set
+
+# Cross-validation and imbalance handling (used by train.py)
+CV_FOLDS = 5               # stratified, so every fold keeps the ~24% default rate
+THRESHOLD_METRIC = "f1"    # decision threshold is tuned on out-of-fold predictions

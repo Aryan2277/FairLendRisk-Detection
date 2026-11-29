@@ -3,7 +3,7 @@ import pandas as pd
 from sklearn.model_selection import train_test_split
 
 from config import (CLEAN_CSV, TRAIN_CSV, TEST_CSV, TARGET, TEST_SIZE,
-                    RANDOM_STATE, DROP_COLUMNS)
+                    RANDOM_STATE, DROP_COLUMNS, DROP_ZERO_INCOME, DROP_MISSING_AGE)
 
 
 def main():
@@ -15,7 +15,14 @@ def main():
     zero_income = df["income"] == 0
     print(f"Rows with missing age:   {age_missing.sum():,}")
     print(f"Rows with income == 0:   {zero_income.sum():,}")
-    df = df[~(age_missing | zero_income)]
+    drop = pd.Series(False, index=df.index)
+    if DROP_MISSING_AGE:
+        drop |= age_missing
+    if DROP_ZERO_INCOME:
+        drop |= zero_income
+    print(f"Dropping rows: missing age={DROP_MISSING_AGE}, income==0={DROP_ZERO_INCOME} "
+          f"-> {drop.sum():,} rows removed")
+    df = df[~drop]
 
     # 2. Remove leaky / useless columns
     df = df.drop(columns=list(DROP_COLUMNS))

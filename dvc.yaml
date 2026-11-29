@@ -1,13 +1,13 @@
 stages:
   clean:
-    cmd: py src/clean.py
+    cmd: python src/clean.py
     deps:
     - data/raw/Loan_Default.csv
     - src/clean.py
     outs:
     - data/processed/clean.csv
   prepare:
-    cmd: py src/prepare.py
+    cmd: python src/prepare.py
     deps:
     - data/processed/clean.csv
     - src/config.py
@@ -16,12 +16,24 @@ stages:
     - data/processed/test.csv
     - data/processed/train.csv
   train:
-    cmd: py src/train.py
+    cmd: python src/train.py
     deps:
     - data/processed/test.csv
     - data/processed/train.csv
     - src/config.py
     - src/train.py
+    outs:
+    - models/model.joblib
+    - models/model_meta.json
     metrics:
     - reports/metrics.json:
         cache: false
+  imbalance:
+    cmd: python src/imbalance_study.py
+    deps:
+    - data/processed/train.csv
+    - src/config.py
+    - src/imbalance_study.py
+    - src/train.py
+    outs:
+    - reports/imbalance_comparison.csv
